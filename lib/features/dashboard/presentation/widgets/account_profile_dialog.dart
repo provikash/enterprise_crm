@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/localization/locale_controller.dart';
+import '../../../../core/theme/theme_mode_controller.dart';
 import '../../../auth/domain/entities/current_user.dart';
 import '../../../auth/domain/repositories/auth_repository.dart';
 import '../../../auth/presentation/bloc/auth_cubit.dart';
-import '../../../../core/theme/theme_mode_controller.dart';
 import '../../../user_management/domain/inputs/update_managed_user_input.dart';
 import '../../../user_management/domain/repositories/user_management_repository.dart';
 import 'account_otp_password_reset_section.dart';
 
-/// Modal dialog for managing authenticated account profile, OTP-verified
+/// Modal dialog for managing authenticated account profile, workspace
+/// preferences (theme, brand palette, density, language), OTP-verified
 /// password reset, and session termination.
 ///
 /// NOTE: The User ID is permanent and strictly cannot be changed.
@@ -58,12 +60,21 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
   String? _profileError;
   bool _isSavingProfile = false;
 
+  static const _languageLabels = <String, String>{
+    'en': 'English (EN)',
+    'es': 'Español (ES)',
+    'hi': 'हिन्दी (HI)',
+    'de': 'Deutsch (DE)',
+  };
+
   @override
   void initState() {
     super.initState();
     _userIdController = TextEditingController(text: widget.user.id);
     _nameController = TextEditingController(text: widget.user.displayName);
-    _emailController = TextEditingController(text: '${widget.user.id}@enterprise-crm.internal');
+    _emailController = TextEditingController(
+      text: '${widget.user.id}@enterprise-crm.internal',
+    );
   }
 
   @override
@@ -111,7 +122,8 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
           widget.userManagementRepository ??
           _tryRead<UserManagementRepository>(context);
       if (repo != null) {
-        final managedUser = await repo.getUserById(widget.user.id) ??
+        final managedUser =
+            await repo.getUserById(widget.user.id) ??
             await repo.findUserByUserId(widget.user.id);
         if (managedUser != null) {
           await repo.updateUser(
@@ -156,9 +168,10 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
 
     return Dialog(
       key: const Key('home_account_dialog'),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
+        constraints: const BoxConstraints(maxWidth: 500),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
           child: Column(
@@ -169,11 +182,13 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
               Row(
                 children: [
                   CircleAvatar(
-                    radius: 28,
+                    radius: 26,
                     backgroundColor: colorScheme.primaryContainer,
                     child: Text(
                       widget.user.displayName.isNotEmpty
-                          ? widget.user.displayName.substring(0, 1).toUpperCase()
+                          ? widget.user.displayName
+                              .substring(0, 1)
+                              .toUpperCase()
                           : 'U',
                       style: theme.textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.bold,
@@ -181,7 +196,7 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -196,7 +211,10 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
                         ),
                         const SizedBox(height: 4),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: widget.user.isAdmin
                                 ? colorScheme.primaryContainer
@@ -204,7 +222,9 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            widget.user.isAdmin ? 'Administrator' : 'Standard User',
+                            widget.user.isAdmin
+                                ? 'Administrator'
+                                : 'Standard User',
                             style: theme.textTheme.labelSmall?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: widget.user.isAdmin
@@ -225,42 +245,228 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
               ),
               const SizedBox(height: 16),
 
-              // Section: Appearance / Theme Mode
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                runSpacing: 8,
-                children: [
-                  Text(
-                    'Appearance',
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+              // Section: Workspace Preferences (Appearance, Palette, Density, Language)
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: colorScheme.outlineVariant.withValues(alpha: 0.7),
                   ),
-                  ValueListenableBuilder<ThemeMode>(
-                    valueListenable: ThemeModeController.instance,
-                    builder: (context, mode, _) {
-                      final isDark = theme.brightness == Brightness.dark;
-                      return OutlinedButton.icon(
-                        key: const Key('account_dialog_theme_toggle'),
-                        icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode, size: 16),
-                        label: Text(isDark ? 'Switch to Light' : 'Switch to Dark'),
-                        onPressed: () => ThemeModeController.instance.toggleTheme(theme.brightness),
-                      );
-                    },
-                  ),
-                ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ValueListenableBuilder<ThemeMode>(
+                      valueListenable: ThemeModeController.instance,
+                      builder: (context, mode, _) {
+                        final platformDark =
+                            MediaQuery.platformBrightnessOf(context) ==
+                            Brightness.dark;
+                        final systemLabel = platformDark
+                            ? 'System (Dark)'
+                            : 'System (Light)';
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Appearance',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                ChoiceChip(
+                                  key: const Key('theme_mode_system'),
+                                  avatar: const Icon(
+                                    Icons.brightness_auto_outlined,
+                                    size: 16,
+                                  ),
+                                  label: Text(systemLabel),
+                                  selected: mode == ThemeMode.system,
+                                  onSelected: (_) => ThemeModeController
+                                      .instance
+                                      .useSystemTheme(),
+                                ),
+                                ChoiceChip(
+                                  key: const Key('theme_mode_light'),
+                                  avatar: const Icon(
+                                    Icons.light_mode_outlined,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Light'),
+                                  selected: mode == ThemeMode.light,
+                                  onSelected: (_) => ThemeModeController
+                                      .instance
+                                      .setThemeMode(ThemeMode.light),
+                                ),
+                                ChoiceChip(
+                                  key: const Key('theme_mode_dark'),
+                                  avatar: const Icon(
+                                    Icons.dark_mode_outlined,
+                                    size: 16,
+                                  ),
+                                  label: const Text('Dark'),
+                                  selected: mode == ThemeMode.dark,
+                                  onSelected: (_) => ThemeModeController
+                                      .instance
+                                      .setThemeMode(ThemeMode.dark),
+                                ),
+                              ],
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Brand Palette Swatches
+                    ValueListenableBuilder<ThemeSettings>(
+                      valueListenable: ThemeSettingsController.instance,
+                      builder: (context, settings, _) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Brand Theme',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final brand in CrmBrandTheme.values)
+                                  ChoiceChip(
+                                    key: Key('brand_theme_${brand.name}'),
+                                    avatar: CircleAvatar(
+                                      radius: 7,
+                                      backgroundColor: brand.lightSeed,
+                                    ),
+                                    label: Text(
+                                      brand.displayName.split(' ').last,
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                    selected: settings.brandTheme == brand,
+                                    onSelected: (_) => ThemeSettingsController
+                                        .instance
+                                        .setBrandTheme(brand),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Interface Density',
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final density in CrmUiDensity.values)
+                                  ChoiceChip(
+                                    key: Key('ui_density_${density.name}'),
+                                    label: Text(
+                                      density.displayName,
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                    selected: settings.density == density,
+                                    onSelected: (_) => ThemeSettingsController
+                                        .instance
+                                        .setDensity(density),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Language Selector
+                    ValueListenableBuilder<Locale>(
+                      valueListenable: LocaleController.instance,
+                      builder: (context, locale, _) {
+                        return Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.translate_outlined,
+                                  size: 18,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'Language',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            DropdownButton<String>(
+                              key: const Key('account_dialog_language_dropdown'),
+                              value: _languageLabels
+                                      .containsKey(locale.languageCode)
+                                  ? locale.languageCode
+                                  : 'en',
+                              isDense: true,
+                              underline: const SizedBox.shrink(),
+                              items: _languageLabels.entries
+                                  .map(
+                                    (entry) => DropdownMenuItem<String>(
+                                      value: entry.key,
+                                      child: Text(
+                                        entry.value,
+                                        style: theme.textTheme.bodySmall,
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (code) {
+                                if (code != null) {
+                                  LocaleController.instance
+                                      .setLanguageCode(code);
+                                }
+                              },
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 12),
-              const Divider(),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
 
               // Section: Profile Attributes
               Text(
                 'Profile Details',
-                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 12),
 
-              // Read-only User ID (Cannot be changed)
               TextField(
                 key: const Key('account_user_id_field'),
                 controller: _userIdController,
@@ -272,36 +478,35 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
                   helperStyle: TextStyle(color: colorScheme.outline),
                   prefixIcon: const Icon(Icons.lock_outline, size: 20),
                   filled: true,
-                  fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                  disabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(color: colorScheme.outlineVariant),
-                  ),
+                  fillColor:
+                      colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                 ),
               ),
               const SizedBox(height: 14),
 
-              // Editable Display Name
               TextField(
                 key: const Key('account_display_name_field'),
                 controller: _nameController,
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   labelText: 'Full / Display Name',
-                  prefixIcon: const Icon(Icons.person_outline, size: 20),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  prefixIcon: Icon(Icons.person_outline, size: 20),
                 ),
               ),
               const SizedBox(height: 14),
 
-              // Editable Contact / Email
               TextField(
                 key: const Key('account_email_field'),
                 controller: _emailController,
+                readOnly: true,
+                enabled: false,
                 decoration: InputDecoration(
-                  labelText: 'Email / Contact',
+                  labelText: 'Corporate Email',
+                  helperText: 'Managed by workspace directory',
+                  helperStyle: TextStyle(color: colorScheme.outline),
                   prefixIcon: const Icon(Icons.email_outlined, size: 20),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  filled: true,
+                  fillColor:
+                      colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                 ),
               ),
 
@@ -309,7 +514,9 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
                 const SizedBox(height: 8),
                 Text(
                   _profileError!,
-                  style: theme.textTheme.bodySmall?.copyWith(color: colorScheme.error),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.error,
+                  ),
                 ),
               ],
               const SizedBox(height: 12),
@@ -323,7 +530,10 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : const Text('Save Profile Changes'),
                 ),
@@ -343,7 +553,9 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
                       children: [
                         Text(
                           'Security & Password',
-                          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -357,11 +569,19 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
                           alignment: Alignment.centerLeft,
                           child: TextButton.icon(
                             key: const Key('account_reset_password_button'),
-                            icon: Icon(_showPasswordResetFlow ? Icons.keyboard_arrow_up : Icons.lock_reset, size: 18),
-                            label: Text(_showPasswordResetFlow ? 'Hide' : 'Reset Password'),
+                            icon: Icon(
+                              _showPasswordResetFlow
+                                  ? Icons.keyboard_arrow_up
+                                  : Icons.lock_reset,
+                              size: 18,
+                            ),
+                            label: Text(
+                              _showPasswordResetFlow ? 'Hide' : 'Reset Password',
+                            ),
                             onPressed: () {
                               setState(() {
-                                _showPasswordResetFlow = !_showPasswordResetFlow;
+                                _showPasswordResetFlow =
+                                    !_showPasswordResetFlow;
                               });
                             },
                           ),
@@ -378,7 +598,9 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
                           children: [
                             Text(
                               'Security & Password',
-                              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                             const SizedBox(height: 2),
                             Text(
@@ -392,8 +614,15 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
                       ),
                       TextButton.icon(
                         key: const Key('account_reset_password_button'),
-                        icon: Icon(_showPasswordResetFlow ? Icons.keyboard_arrow_up : Icons.lock_reset, size: 18),
-                        label: Text(_showPasswordResetFlow ? 'Hide' : 'Reset Password'),
+                        icon: Icon(
+                          _showPasswordResetFlow
+                              ? Icons.keyboard_arrow_up
+                              : Icons.lock_reset,
+                          size: 18,
+                        ),
+                        label: Text(
+                          _showPasswordResetFlow ? 'Hide' : 'Reset Password',
+                        ),
                         onPressed: () {
                           setState(() {
                             _showPasswordResetFlow = !_showPasswordResetFlow;
@@ -429,7 +658,6 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
               const Divider(),
               const SizedBox(height: 16),
 
-              // Section: Logout Button
               FilledButton.icon(
                 key: const Key('account_logout_button'),
                 style: FilledButton.styleFrom(
@@ -438,7 +666,10 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
                 icon: const Icon(Icons.logout),
-                label: const Text('Logout', style: TextStyle(fontWeight: FontWeight.bold)),
+                label: const Text(
+                  'Logout',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 onPressed: () {
                   ScaffoldMessenger.of(context).hideCurrentSnackBar();
                   Navigator.of(context).pop();

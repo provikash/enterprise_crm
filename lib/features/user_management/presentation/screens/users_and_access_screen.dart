@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/crm_empty_state.dart';
+import '../../../../core/widgets/crm_skeleton_loader.dart';
+
 import '../../../auth/domain/entities/current_user.dart';
 import '../../domain/entities/managed_user.dart';
 import '../../domain/entities/user_account_status.dart';
@@ -338,12 +341,11 @@ class _UsersAndAccessViewState extends State<_UsersAndAccessView> {
                       switch (state) {
                         case UserDirectoryInitial():
                         case UserDirectoryLoading():
-                          return const Center(
+                          return const CrmSkeletonLoader(
                             key: Key('user_directory_loading'),
-                            child: Padding(
-                              padding: EdgeInsets.all(48.0),
-                              child: CircularProgressIndicator(),
-                            ),
+                            variant: CrmSkeletonVariant.list,
+                            itemCount: 5,
+                            message: 'Loading user directory...',
                           );
 
                         case UserDirectoryFailure(:final message):
@@ -387,49 +389,43 @@ class _UsersAndAccessViewState extends State<_UsersAndAccessView> {
                           :final filteredUsers,
                         ):
                           if (allUsers.isEmpty) {
-                            return const Center(
-                              key: Key('user_directory_empty'),
-                              child: Padding(
-                                padding: EdgeInsets.all(48.0),
-                                child: Text('No users found.'),
-                              ),
+                            return CrmEmptyState(
+                              key: const Key('user_directory_empty'),
+                              icon: Icons.group_outlined,
+                              title: 'No users found.',
+                              subtitle:
+                                  'Create an enterprise account to configure module access and permissions.',
+                              primaryActionLabel: widget.currentUser.isAdmin
+                                  ? 'Create User'
+                                  : null,
+                              primaryActionIcon: Icons.person_add_outlined,
+                              onPrimaryAction: widget.currentUser.isAdmin
+                                  ? _openCreateUser
+                                  : null,
                             );
                           }
 
                           if (filteredUsers.isEmpty) {
-                            return Center(
+                            return CrmEmptyState(
                               key: const Key('user_directory_no_matches'),
-                              child: Padding(
-                                padding: const EdgeInsets.all(48.0),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.search_off,
-                                      size: 48,
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                                    const SizedBox(height: 12),
-                                    const Text('No users match your search.'),
-                                    const SizedBox(height: 12),
-                                    TextButton(
-                                      key: const Key(
-                                        'user_directory_reset_filters_button',
-                                      ),
-                                      onPressed: () {
-                                        _searchController.clear();
-                                        context
-                                            .read<UserDirectoryCubit>()
-                                            .clearSearch();
-                                        context
-                                            .read<UserDirectoryCubit>()
-                                            .setStatusFilter(null);
-                                      },
-                                      child: const Text('Reset filters'),
-                                    ),
-                                  ],
-                                ),
+                              icon: Icons.search_off_outlined,
+                              title: 'No users match your search.',
+                              subtitle:
+                                  'Try a different name, user ID, or status filter.',
+                              primaryActionLabel: 'Reset filters',
+                              primaryActionIcon: Icons.filter_alt_off_outlined,
+                              primaryActionKey: const Key(
+                                'user_directory_reset_filters_button',
                               ),
+                              onPrimaryAction: () {
+                                _searchController.clear();
+                                context
+                                    .read<UserDirectoryCubit>()
+                                    .clearSearch();
+                                context
+                                    .read<UserDirectoryCubit>()
+                                    .setStatusFilter(null);
+                              },
                             );
                           }
 

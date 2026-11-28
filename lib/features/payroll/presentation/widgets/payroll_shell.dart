@@ -104,30 +104,49 @@ class _PayrollNavigation extends StatelessWidget {
         ),
         const Divider(),
         for (final destination in destinations)
-          ListTile(
-            key: Key('payroll_nav_${destination.key}'),
-            leading: Icon(destination.icon),
-            title: Text(destination.label),
-            selected:
-                selectedRoute == destination.route ||
-                (destination.route == '/payroll/config/components' &&
-                    selectedRoute.startsWith('/payroll/config/')),
-            enabled: destination.enabled,
-            subtitle: destination.enabled
-                ? null
-                : const Text('Permission required'),
-            onTap: destination.enabled
-                ? () {
-                    final navigator = Navigator.of(context);
-                    if (drawerMode) navigator.pop();
-                    if (selectedRoute == destination.route ||
-                        (destination.route == '/payroll/config/components' &&
-                            selectedRoute.startsWith('/payroll/config/'))) {
-                      return;
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: ListTile(
+              key: Key('payroll_nav_${destination.key}'),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 2,
+              ),
+              selectedTileColor: Theme.of(
+                context,
+              ).colorScheme.primaryContainer.withValues(alpha: 0.45),
+              selectedColor: Theme.of(context).colorScheme.primary,
+              leading: Icon(destination.icon),
+              title: Text(
+                destination.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w500),
+              ),
+              selected:
+                  selectedRoute == destination.route ||
+                  (destination.route == '/payroll/config/components' &&
+                      selectedRoute.startsWith('/payroll/config/')),
+              enabled: destination.enabled,
+              subtitle: destination.enabled
+                  ? null
+                  : const Text('Permission required'),
+              onTap: destination.enabled
+                  ? () {
+                      final navigator = Navigator.of(context);
+                      if (drawerMode) navigator.pop();
+                      if (selectedRoute == destination.route ||
+                          (destination.route == '/payroll/config/components' &&
+                              selectedRoute.startsWith('/payroll/config/'))) {
+                        return;
+                      }
+                      navigator.pushReplacementNamed(destination.route);
                     }
-                    navigator.pushReplacementNamed(destination.route);
-                  }
-                : null,
+                  : null,
+            ),
           ),
       ],
     ),

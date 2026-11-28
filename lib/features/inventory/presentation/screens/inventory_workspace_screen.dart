@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/crm_empty_state.dart';
+import '../../../../core/widgets/crm_skeleton_loader.dart';
+
 import '../../../auth/domain/entities/crm_module.dart';
 import '../../../auth/domain/entities/current_user.dart';
 import '../../../auth/domain/policies/access_policy.dart';
@@ -600,10 +603,11 @@ class _InventoryWorkspaceViewState extends State<_InventoryWorkspaceView> {
     bool isInsideScrollable = false,
   }) {
     if (state is InventoryLoading || state is InventoryInitial) {
-      return const Center(
-        child: CircularProgressIndicator(
-          key: Key('inventory_loading_indicator'),
-        ),
+      return const CrmSkeletonLoader(
+        key: Key('inventory_loading_indicator'),
+        variant: CrmSkeletonVariant.table,
+        itemCount: 5,
+        message: 'Loading inventory catalog...',
       );
     }
 
@@ -643,33 +647,34 @@ class _InventoryWorkspaceViewState extends State<_InventoryWorkspaceView> {
 
     if (state is InventoryEmpty) {
       final isSearch = state.isSearchResult;
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            key: Key(
-              isSearch ? 'inventory_search_empty_view' : 'inventory_empty_view',
-            ),
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                isSearch ? Icons.search_off : Icons.inventory_2_outlined,
-                size: 48,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                isSearch
-                    ? 'No matching inventory items found.'
-                    : 'No inventory items found.',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
+      final canCreate = InventoryItemAdministrationPolicy.canCreate(widget.user);
+      final canImport = InventoryImportPolicy.canImport(widget.user);
+      return CrmEmptyState(
+        key: Key(
+          isSearch ? 'inventory_search_empty_view' : 'inventory_empty_view',
         ),
+        icon: isSearch ? Icons.search_off_outlined : Icons.inventory_2_outlined,
+        title: isSearch
+            ? 'No matching inventory items found.'
+            : 'No inventory items found.',
+        subtitle: isSearch
+            ? 'Try adjusting your search keywords or SKU filter.'
+            : 'Add your first catalog item or import a spreadsheet.',
+        primaryActionLabel: isSearch
+            ? 'Clear Search'
+            : (canCreate ? 'Add Item' : null),
+        primaryActionIcon: isSearch ? Icons.clear : Icons.add,
+        onPrimaryAction: isSearch
+            ? () {
+                _searchController.clear();
+                context.read<InventoryCubit>().clearSearch();
+              }
+            : (canCreate ? () => _openCreateItem(context) : null),
+        secondaryActionLabel: (!isSearch && canImport) ? 'Import' : null,
+        secondaryActionIcon: Icons.upload_file_outlined,
+        onSecondaryAction: (!isSearch && canImport)
+            ? () => _openImport(context)
+            : null,
       );
     }
 

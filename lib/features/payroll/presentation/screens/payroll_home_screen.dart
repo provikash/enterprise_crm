@@ -95,46 +95,154 @@ class _Overview extends StatelessWidget {
   final List<_PayrollDestination> destinations;
   const _Overview({required this.destinations});
 
+  static String _descriptionFor(String label) {
+    switch (label) {
+      case 'Configuration':
+        return 'Pay groups, salary components, statutory deductions & periods';
+      case 'Employee compensation':
+        return 'CTC structures, pay revisions, and salary components';
+      case 'Payroll inputs':
+        return 'Variable pay, overtime, attendance & adjustment batches';
+      case 'Pay runs':
+        return 'Calculate, review, lock, and finalize payroll cycles';
+      case 'Payslips':
+        return 'Generate, preview, and distribute employee payslips';
+      case 'Payments':
+        return 'Release bank payouts and reconcile disbursement status';
+      case 'Reports':
+        return 'Statutory registers, bank files, and payroll summaries';
+      default:
+        return 'Manage payroll operations';
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(24),
-    children: [
-      Text(
-        'Payroll workspace',
-        style: Theme.of(context).textTheme.headlineSmall,
-      ),
-      const SizedBox(height: 8),
-      const Text(
-        'Secure payroll foundations are enabled. Additional modules appear as each release phase is activated.',
-      ),
-      const SizedBox(height: 24),
-      Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        children: [
-          for (final destination in destinations.skip(1))
-            SizedBox(
-              width: 260,
-              child: Card(
-                child: ListTile(
-                  leading: Icon(destination.icon),
-                  title: Text(destination.label),
-                  subtitle: Text(
-                    destination.enabled ? 'Available' : 'Not enabled',
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Text(
+          'Payroll workspace',
+          style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Secure payroll foundations are enabled. Additional modules appear as each release phase is activated.',
+          style: textTheme.bodyMedium?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 24),
+        Wrap(
+          spacing: 14,
+          runSpacing: 14,
+          children: [
+            for (final destination in destinations.skip(1))
+              SizedBox(
+                width: 280,
+                child: Card(
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: BorderSide(
+                      color: destination.enabled
+                          ? colorScheme.outlineVariant
+                          : colorScheme.outlineVariant.withValues(alpha: 0.5),
+                    ),
                   ),
-                  enabled: destination.enabled,
-                  onTap: destination.enabled && destination.route != null
-                      ? () => Navigator.of(
-                          context,
-                        ).pushReplacementNamed(destination.route!)
-                      : null,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: destination.enabled && destination.route != null
+                        ? () => Navigator.of(
+                            context,
+                          ).pushReplacementNamed(destination.route!)
+                        : null,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: destination.enabled
+                                      ? colorScheme.primaryContainer.withValues(
+                                          alpha: 0.7,
+                                        )
+                                      : colorScheme.surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Icon(
+                                  destination.icon,
+                                  size: 20,
+                                  color: destination.enabled
+                                      ? colorScheme.onPrimaryContainer
+                                      : colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const Spacer(),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: destination.enabled
+                                      ? colorScheme.primaryContainer
+                                      : colorScheme.surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  destination.enabled
+                                      ? 'Available'
+                                      : 'Not enabled',
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: destination.enabled
+                                        ? colorScheme.onPrimaryContainer
+                                        : colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            destination.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: destination.enabled
+                                  ? colorScheme.onSurface
+                                  : colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            _descriptionFor(destination.label),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
-        ],
-      ),
-    ],
-  );
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _PayrollDestination {

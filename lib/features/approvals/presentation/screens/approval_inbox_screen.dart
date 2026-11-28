@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/widgets/crm_empty_state.dart';
+import '../../../../core/widgets/crm_skeleton_loader.dart';
 import '../../../../features/auth/domain/entities/current_user.dart';
 import '../../domain/entities/approval_request.dart';
 import '../../domain/repositories/approval_repository.dart';
@@ -239,7 +241,11 @@ class _ApprovalInboxView extends StatelessWidget {
     final colorScheme = theme.colorScheme;
 
     if (state is ApprovalInboxLoading || state is ApprovalInboxInitial) {
-      return const Center(child: CircularProgressIndicator());
+      return const CrmSkeletonLoader(
+        variant: CrmSkeletonVariant.table,
+        itemCount: 5,
+        message: 'Loading approvals...',
+      );
     }
 
     if (state is ApprovalInboxFailure) {
@@ -275,35 +281,13 @@ class _ApprovalInboxView extends StatelessWidget {
     final requests = loaded.filteredRequests;
 
     if (requests.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.task_alt,
-                size: 56,
-                color: colorScheme.outline.withValues(alpha: 0.5),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'No approval requests in this view.',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'All workflow tasks for this criteria are up to date.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.outline,
-                ),
-              ),
-            ],
-          ),
-        ),
+      return CrmEmptyState(
+        icon: Icons.task_alt_outlined,
+        title: 'No approval requests in this view.',
+        subtitle: 'All workflow tasks for this criteria are up to date.',
+        secondaryActionLabel: 'Refresh',
+        secondaryActionIcon: Icons.refresh,
+        onSecondaryAction: () => context.read<ApprovalInboxCubit>().refresh(),
       );
     }
 

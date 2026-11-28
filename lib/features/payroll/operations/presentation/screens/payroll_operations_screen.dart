@@ -8,6 +8,7 @@ import '../../../../auth/presentation/screens/access_restricted_screen.dart';
 import '../../../shared/domain/money.dart';
 import '../../../shared/domain/payroll_access_policy.dart';
 import '../../../shared/presentation/widgets/money_text.dart';
+import '../../../shared/presentation/widgets/payroll_states.dart';
 import '../../../presentation/widgets/payroll_shell.dart';
 import '../../domain/payroll_operations.dart';
 import '../bloc/payroll_operations_cubit.dart';
@@ -93,8 +94,9 @@ class PayrollOperationsScreen extends StatelessWidget {
             }
           },
           builder: (context, state) => switch (state) {
-            PayrollOperationsLoading() => const Center(
-              child: CircularProgressIndicator(),
+            PayrollOperationsLoading() => const SingleChildScrollView(
+              padding: EdgeInsets.all(20),
+              child: PayrollSkeleton(rows: 5),
             ),
             PayrollOperationsFailure(:final message) => _LoadFailure(message),
             PayrollOperationsReady(:final data, :final busy) => Stack(

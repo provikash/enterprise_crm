@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/crm_empty_state.dart';
 import '../../../dashboard/presentation/mappers/crm_module_presentation.dart';
 import '../../domain/entities/approval_priority.dart';
 import '../../domain/entities/approval_request.dart';
@@ -21,22 +22,10 @@ class ApprovalDataTable extends StatelessWidget {
     final colorScheme = theme.colorScheme;
 
     if (requests.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.symmetric(vertical: 48),
-        alignment: Alignment.center,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.inbox_outlined, size: 48, color: colorScheme.outline),
-            const SizedBox(height: 12),
-            Text(
-              'No approval requests match the selected filters.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
+      return const CrmEmptyState(
+        icon: Icons.inbox_outlined,
+        title: 'No approval requests match the selected filters.',
+        subtitle: 'Try clearing your search query or switching priority/module filters.',
       );
     }
 

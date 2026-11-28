@@ -69,4 +69,26 @@ extension CrmModulePresentation on CrmModule {
         return Icons.storefront_outlined;
     }
   }
+
+  /// Distinct enterprise accent color per module for visual differentiation.
+  Color get accentColor {
+    switch (this) {
+      case CrmModule.leadManagement:
+        return const Color(0xFF7C3AED);
+      case CrmModule.calling:
+        return const Color(0xFF0284C7);
+      case CrmModule.inventory:
+        return const Color(0xFF059669);
+      case CrmModule.dispatch:
+        return const Color(0xFFEA580C);
+      case CrmModule.purchase:
+        return const Color(0xFF4F46E5);
+      case CrmModule.hrPayroll:
+        return const Color(0xFF0D9488);
+      case CrmModule.approvalsNotifications:
+        return const Color(0xFFD97706);
+      case CrmModule.vendorManagement:
+        return const Color(0xFF9333EA);
+    }
+  }
 }

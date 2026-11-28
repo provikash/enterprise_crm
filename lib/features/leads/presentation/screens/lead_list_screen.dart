@@ -22,6 +22,7 @@ import '../widgets/lead_export_dialog.dart';
 import '../widgets/lead_filter_sheet.dart';
 import '../widgets/lead_list_card.dart';
 import '../widgets/lead_pagination_controls.dart';
+import '../widgets/lead_pipeline_board.dart';
 import '../services/lead_import_file_picker.dart';
 import 'add_lead_screen.dart';
 import 'lead_details_screen.dart';
@@ -195,6 +196,7 @@ class _LeadListViewState extends State<_LeadListView> {
   late final TextEditingController _searchController;
   final ScrollController _horizontalScrollController = ScrollController();
   bool _isSelectionMode = false;
+  bool _isPipelineView = false;
   final Set<String> _selectedLeadIds = {};
   bool _didAssignAnyLeads = false;
 
@@ -1011,6 +1013,26 @@ class _LeadListViewState extends State<_LeadListView> {
           ),
         );
 
+        final viewToggleButton = OutlinedButton.icon(
+          key: const Key('lead_view_mode_toggle'),
+          onPressed: () {
+            setState(() {
+              _isPipelineView = !_isPipelineView;
+            });
+          },
+          icon: Icon(
+            _isPipelineView
+                ? Icons.table_rows_outlined
+                : Icons.view_kanban_outlined,
+            size: 18,
+          ),
+          label: Text(_isPipelineView ? 'Table View' : 'Pipeline'),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            visualDensity: VisualDensity.compact,
+          ),
+        );
+
         return Padding(
           padding: EdgeInsets.fromLTRB(16, 12, 16, hasActiveSearch ? 4 : 8),
           child: Column(
@@ -1029,6 +1051,10 @@ class _LeadListViewState extends State<_LeadListView> {
                     filterButton,
                     const SizedBox(width: 12),
                     sortButton,
+                    if (!_isSelectionMode) ...[
+                      const SizedBox(width: 12),
+                      viewToggleButton,
+                    ],
                   ],
                 )
               else
@@ -1038,19 +1064,24 @@ class _LeadListViewState extends State<_LeadListView> {
                     searchField,
                     const SizedBox(height: 8),
                     if (constraints.maxWidth < 600)
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
                         children: [
-                          Expanded(child: filterButton),
-                          const SizedBox(width: 8),
-                          Expanded(child: sortButton),
+                          filterButton,
+                          sortButton,
+                          if (!_isSelectionMode) viewToggleButton,
                         ],
                       )
                     else
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           filterButton,
-                          const SizedBox(width: 8),
                           sortButton,
+                          if (!_isSelectionMode) viewToggleButton,
                         ],
                       ),
                   ],
@@ -1408,7 +1439,13 @@ class _LeadListViewState extends State<_LeadListView> {
             ? (lead) => _openViewLead(context, lead)
             : null;
 
-        final contentWidget = isMobile
+        final contentWidget = (_isPipelineView && !isSelectionActive)
+            ? LeadPipelineBoard(
+                leads: state.leads,
+                onViewLead: viewLeadCallback,
+                isInsideScrollable: isInsideScrollable,
+              )
+            : isMobile
             ? ListView.separated(
                 shrinkWrap: isInsideScrollable,
                 physics: isInsideScrollable

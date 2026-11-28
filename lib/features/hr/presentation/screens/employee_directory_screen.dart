@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/crm_skeleton_loader.dart';
 import '../../../auth/domain/entities/current_user.dart';
 import '../../../auth/presentation/screens/access_restricted_screen.dart';
 import '../../domain/entities/employee.dart';
@@ -335,9 +336,13 @@ class _EmployeeDirectoryViewState extends State<_EmployeeDirectoryView> {
     bool isInsideScrollable = false,
   }) {
     if (state.isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(
+      return const SingleChildScrollView(
+        padding: EdgeInsets.all(16),
+        child: CrmSkeletonLoader(
           key: Key('employee_directory_loading_indicator'),
+          variant: CrmSkeletonVariant.table,
+          itemCount: 5,
+          message: 'Loading employee directory...',
         ),
       );
     }

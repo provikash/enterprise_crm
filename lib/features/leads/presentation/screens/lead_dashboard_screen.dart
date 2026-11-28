@@ -534,7 +534,13 @@ class _LeadDashboardView extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
+
+              // Pipeline Assignment Coverage & Intake Breakdown
+              if (metrics.totalLeads > 0) ...[
+                _LeadCoverageCard(metrics: metrics),
+                const SizedBox(height: 22),
+              ],
 
               // Quick Actions
               Text(
@@ -584,6 +590,107 @@ class _LeadDashboardView extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _LeadCoverageCard extends StatelessWidget {
+  final LeadSummaryMetrics metrics;
+
+  const _LeadCoverageCard({required this.metrics});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final total = metrics.totalLeads;
+    final assignedRatio =
+        total == 0 ? 0.0 : (metrics.assignedLeads / total).clamp(0.0, 1.0);
+    final assignedPct = (assignedRatio * 100).round();
+
+    return Card(
+      key: const Key('lead_dashboard_coverage_card'),
+      elevation: 0,
+      color: colorScheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: colorScheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.pie_chart_outline_rounded,
+                  size: 18,
+                  color: colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Assignment Coverage',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '$assignedPct% Assigned',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colorScheme.onPrimaryContainer,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: assignedRatio,
+                minHeight: 8,
+                backgroundColor:
+                    Colors.deepOrange.withValues(alpha: 0.2),
+                color: Colors.teal,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 16,
+              runSpacing: 6,
+              children: [
+                Text(
+                  '${metrics.assignedLeads} assigned',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: Colors.teal,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  '${metrics.unassignedLeads} awaiting assignment',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: Colors.deepOrange,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

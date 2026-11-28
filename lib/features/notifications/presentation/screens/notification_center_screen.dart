@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/widgets/crm_empty_state.dart';
+import '../../../../core/widgets/crm_skeleton_loader.dart';
 import '../../../../features/approvals/domain/repositories/approval_repository.dart';
 import '../../../../features/auth/domain/entities/current_user.dart';
 import '../../domain/entities/crm_notification.dart';
@@ -27,8 +29,10 @@ class NotificationCenterScreen extends StatefulWidget {
 }
 
 class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
+  final TextEditingController _searchController = TextEditingController();
   NotificationCategory? _selectedCategory;
   bool _unreadOnly = false;
+  String _searchQuery = '';
 
   @override
   void initState() {
@@ -36,6 +40,12 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     if (widget.cubit.state is NotificationInitial) {
       widget.cubit.watchNotifications(widget.user.id);
     }
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   @override
@@ -55,12 +65,18 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
           unreadCount = 0;
         }
 
+        final q = _searchQuery.trim().toLowerCase();
         final filteredNotifications = allNotifications.where((n) {
           if (_selectedCategory != null && n.category != _selectedCategory) {
             return false;
           }
           if (_unreadOnly && n.isRead) {
             return false;
+          }
+          if (q.isNotEmpty) {
+            final matchesTitle = n.title.toLowerCase().contains(q);
+            final matchesBody = n.body.toLowerCase().contains(q);
+            if (!matchesTitle && !matchesBody) return false;
           }
           return true;
         }).toList();
@@ -106,7 +122,10 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                 // Content
                 Expanded(
                   child: state is NotificationLoading
-                      ? const Center(child: CircularProgressIndicator())
+                      ? const CrmSkeletonLoader(
+                          variant: CrmSkeletonVariant.list,
+                          itemCount: 5,
+                        )
                       : filteredNotifications.isEmpty
                           ? _buildEmptyState(context)
                           : ListView.separated(
@@ -141,6 +160,31 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          TextField(
+            key: const Key('notification_center_search_field'),
+            controller: _searchController,
+            decoration: InputDecoration(
+              hintText: 'Search notifications by title or message...',
+              prefixIcon: const Icon(Icons.search, size: 20),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              suffixIcon: _searchQuery.isNotEmpty
+                  ? IconButton(
+                      key: const Key('notification_center_clear_search'),
+                      icon: const Icon(Icons.clear, size: 18),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                      },
+                    )
+                  : null,
+            ),
+            onChanged: (val) => setState(() => _searchQuery = val),
+          ),
+          const SizedBox(height: 10),
           // Category chips
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -382,40 +426,22 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
   }
 
   Widget _buildEmptyState(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.notifications_off_outlined,
-              size: 48,
-              color: colorScheme.outline,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'No notifications found',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              _unreadOnly
-                  ? 'You have caught up with all unread notifications.'
-                  : 'There are no notifications matching your filter criteria.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
+    return CrmEmptyState(
+      icon: Icons.notifications_off_outlined,
+      title: 'No notifications found',
+      subtitle: _unreadOnly
+          ? 'You have caught up with all unread notifications.'
+          : 'There are no notifications matching your filter criteria.',
+      primaryActionLabel: (_unreadOnly || _selectedCategory != null)
+          ? 'Show All Notifications'
+          : null,
+      primaryActionIcon: Icons.filter_alt_off_outlined,
+      onPrimaryAction: (_unreadOnly || _selectedCategory != null)
+          ? () => setState(() {
+                _unreadOnly = false;
+                _selectedCategory = null;
+              })
+          : null,
     );
   }
 

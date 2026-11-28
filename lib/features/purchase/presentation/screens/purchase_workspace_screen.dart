@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/crm_empty_state.dart';
+import '../../../../core/widgets/crm_skeleton_loader.dart';
+
 import '../../../auth/domain/entities/current_user.dart';
 import '../../../auth/presentation/screens/access_restricted_screen.dart';
 import '../../domain/entities/purchase_order_record.dart';
@@ -200,12 +203,12 @@ class _PurchaseWorkspaceViewState extends State<_PurchaseWorkspaceView> {
 
           Widget buildDataContent(bool isInsideScrollable) {
             return switch (state) {
-              PurchaseListInitial() || PurchaseListLoading() => const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(32.0),
-                    child: CircularProgressIndicator(),
+              PurchaseListInitial() || PurchaseListLoading() =>
+                  const CrmSkeletonLoader(
+                    variant: CrmSkeletonVariant.table,
+                    itemCount: 5,
+                    message: 'Loading purchase orders...',
                   ),
-                ),
               PurchaseListFailure(:final message) => Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24.0),
@@ -234,28 +237,24 @@ class _PurchaseWorkspaceViewState extends State<_PurchaseWorkspaceView> {
                   ),
                 ),
               PurchaseListLoaded(:final orders) => orders.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32.0),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.inbox_outlined,
-                              size: 48,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'No purchase orders found',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                  ? CrmEmptyState(
+                      icon: Icons.shopping_cart_outlined,
+                      title: 'No purchase orders found',
+                      subtitle:
+                          'Create a new purchase order or clear your active search and status filters.',
+                      primaryActionLabel: PurchaseAccessPolicy.canCreate(widget.user)
+                          ? 'New Purchase Order'
+                          : null,
+                      primaryActionIcon: Icons.add,
+                      onPrimaryAction: PurchaseAccessPolicy.canCreate(widget.user)
+                          ? () => _handleCreatePurchaseOrder(context)
+                          : null,
+                      secondaryActionLabel: 'Clear Filters',
+                      secondaryActionIcon: Icons.filter_alt_off_outlined,
+                      onSecondaryAction: () {
+                        _searchController.clear();
+                        cubit.clearFilters();
+                      },
                     )
                   : LayoutBuilder(
                       builder: (context, constraints) {

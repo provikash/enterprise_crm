@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/logging/crm_logger.dart';
+import '../../../../core/widgets/crm_skeleton_loader.dart';
 import '../../../../features/auth/domain/entities/current_user.dart';
 import '../../../../features/auth/domain/policies/crm_permissions.dart';
 import '../../../dashboard/presentation/mappers/crm_module_presentation.dart';
@@ -39,25 +41,46 @@ class ApprovalDetailScreen extends StatelessWidget {
     if (repo == null) {
       try {
         repo = context.read<ApprovalRepository>();
-      } catch (_) {}
+      } catch (e) {
+        CrmLogger.debug('ApprovalDetailScreen', 'ApprovalRepository lookup failed: $e');
+      }
     }
 
     NotificationDispatcher? dispatcher;
     try {
       dispatcher = context.read<NotificationDispatcher>();
-    } catch (_) {}
+    } catch (e) {
+      CrmLogger.debug('ApprovalDetailScreen', 'NotificationDispatcher not in scope: $e');
+    }
 
     PurchaseRepository? purchaseRepo;
     try {
       purchaseRepo = context.read<PurchaseRepository>();
-    } catch (_) {}
+    } catch (e) {
+      CrmLogger.debug('ApprovalDetailScreen', 'PurchaseRepository not in scope: $e');
+    }
 
     VendorRepository? vendorRepo;
     try {
       vendorRepo = context.read<VendorRepository>();
-    } catch (_) {}
+    } catch (e) {
+      CrmLogger.debug('ApprovalDetailScreen', 'VendorRepository not in scope: $e');
+    }
 
-    final activeRepo = repo!;
+    if (repo == null) {
+      return Scaffold(
+        key: const Key('approval_detail_scaffold'),
+        appBar: AppBar(title: const Text('Approval Details')),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('Approval service is unavailable in this view.'),
+          ),
+        ),
+      );
+    }
+
+    final activeRepo = repo;
 
     return MultiBlocProvider(
       providers: [
@@ -176,7 +199,11 @@ class _ApprovalDetailView extends StatelessWidget {
           builder: (context, state) {
             if (state is ApprovalDetailLoading ||
                 state is ApprovalDetailInitial) {
-              return const Center(child: CircularProgressIndicator());
+              return const CrmSkeletonLoader(
+                variant: CrmSkeletonVariant.list,
+                itemCount: 4,
+                message: 'Loading approval details...',
+              );
             }
 
             if (state is ApprovalDetailFailure) {

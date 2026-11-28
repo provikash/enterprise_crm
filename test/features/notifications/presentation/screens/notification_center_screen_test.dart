@@ -133,5 +133,33 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
     });
+
+    testWidgets('search field filters notifications and clear resets results', (
+      tester,
+    ) async {
+      cubit.watchNotifications('usr_admin');
+      await tester.pumpWidget(buildWidget());
+      await tester.pumpAndSettle();
+
+      final searchField = find.byKey(
+        const Key('notification_center_search_field'),
+      );
+      expect(searchField, findsOneWidget);
+
+      await tester.enterText(searchField, 'Urgent PO');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Action Required: Urgent PO Approval'), findsOneWidget);
+      expect(find.text('Payroll Disbursed'), findsNothing);
+
+      final clearBtn = find.byKey(
+        const Key('notification_center_clear_search'),
+      );
+      expect(clearBtn, findsOneWidget);
+      await tester.tap(clearBtn);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Payroll Disbursed'), findsOneWidget);
+    });
   });
 }

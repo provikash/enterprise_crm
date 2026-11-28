@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/widgets/crm_empty_state.dart';
+import '../../../../core/widgets/crm_skeleton_loader.dart';
 import '../../../../features/auth/domain/entities/crm_module.dart';
 import '../../../../features/auth/domain/entities/current_user.dart';
 import '../../../../features/auth/presentation/screens/access_restricted_screen.dart';
@@ -451,10 +453,11 @@ class _ApprovalHistoryExportScreenState
             // Content body
             Expanded(
               child: _isLoading
-                  ? const Center(
-                      child: CircularProgressIndicator(
-                        key: Key('export_loading_indicator'),
-                      ),
+                  ? const CrmSkeletonLoader(
+                      key: Key('export_loading_indicator'),
+                      variant: CrmSkeletonVariant.table,
+                      itemCount: 5,
+                      message: 'Loading approval history...',
                     )
                   : _errorMessage != null
                       ? Center(
@@ -467,7 +470,7 @@ class _ApprovalHistoryExportScreenState
                                 size: 40,
                               ),
                               const SizedBox(height: 8),
-                              Text('Failed to load approval records.'),
+                              const Text('Failed to load approval records.'),
                               const SizedBox(height: 8),
                               FilledButton(
                                 onPressed: _loadRequests,
@@ -477,25 +480,26 @@ class _ApprovalHistoryExportScreenState
                           ),
                         )
                       : records.isEmpty
-                          ? Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.filter_list_off,
-                                    size: 48,
-                                    color: colorScheme.outline,
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    'No approval records match your criteria.',
-                                    style:
-                                        theme.textTheme.bodyMedium?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                          ? CrmEmptyState(
+                              icon: Icons.filter_list_off,
+                              title: 'No approval records match your criteria.',
+                              subtitle:
+                                  'Adjust your filters or date range to view historical approval decisions.',
+                              primaryActionLabel: (_selectedModule != null ||
+                                      _selectedStatus != null ||
+                                      _selectedPriority != null ||
+                                      _selectedDateRange != null ||
+                                      _searchQuery.isNotEmpty)
+                                  ? 'Clear Filters'
+                                  : null,
+                              primaryActionIcon: Icons.clear_all,
+                              onPrimaryAction: (_selectedModule != null ||
+                                      _selectedStatus != null ||
+                                      _selectedPriority != null ||
+                                      _selectedDateRange != null ||
+                                      _searchQuery.isNotEmpty)
+                                  ? _clearFilters
+                                  : null,
                             )
                           : isDesktop
                               ? SingleChildScrollView(

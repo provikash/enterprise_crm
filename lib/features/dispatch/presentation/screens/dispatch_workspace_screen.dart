@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/widgets/crm_empty_state.dart';
+import '../../../../core/widgets/crm_skeleton_loader.dart';
+
 import '../../../auth/domain/entities/crm_module.dart';
 import '../../../auth/domain/entities/current_user.dart';
 import '../../../auth/domain/policies/access_policy.dart';
@@ -200,12 +203,12 @@ class _DispatchWorkspaceViewState extends State<_DispatchWorkspaceView> {
 
           Widget buildDataContent(bool isInsideScrollable) {
             return switch (state) {
-              DispatchListInitial() || DispatchListLoading() => const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(32.0),
-                    child: CircularProgressIndicator(),
+              DispatchListInitial() || DispatchListLoading() =>
+                  const CrmSkeletonLoader(
+                    variant: CrmSkeletonVariant.table,
+                    itemCount: 5,
+                    message: 'Loading dispatches...',
                   ),
-                ),
               DispatchListFailure(:final message) => Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24.0),
@@ -234,28 +237,24 @@ class _DispatchWorkspaceViewState extends State<_DispatchWorkspaceView> {
                   ),
                 ),
               DispatchListLoaded(:final dispatches) => dispatches.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32.0),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.inbox_outlined,
-                              size: 48,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'No dispatch records found',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                  ? CrmEmptyState(
+                      icon: Icons.inbox_outlined,
+                      title: 'No dispatch records found',
+                      subtitle:
+                          'Create a new dispatch shipment or clear your active filters.',
+                      primaryActionLabel: DispatchAccessPolicy.canCreate(widget.user)
+                          ? 'New Dispatch'
+                          : null,
+                      primaryActionIcon: Icons.add,
+                      onPrimaryAction: DispatchAccessPolicy.canCreate(widget.user)
+                          ? () => _handleCreateDispatch(context)
+                          : null,
+                      secondaryActionLabel: 'Clear Filters',
+                      secondaryActionIcon: Icons.filter_alt_off_outlined,
+                      onSecondaryAction: () {
+                        _searchController.clear();
+                        cubit.clearFilters();
+                      },
                     )
                   : LayoutBuilder(
                       builder: (context, constraints) {

@@ -7,6 +7,7 @@ import '../../../../auth/domain/entities/current_user.dart';
 import '../../../../auth/domain/policies/crm_permissions.dart';
 import '../../../../auth/presentation/screens/access_restricted_screen.dart';
 import '../../../shared/domain/payroll_access_policy.dart';
+import '../../../shared/presentation/widgets/payroll_states.dart';
 import '../../../presentation/widgets/payroll_shell.dart';
 import '../../domain/payroll_configuration.dart';
 import '../bloc/payroll_configuration_cubit.dart';
@@ -58,8 +59,9 @@ class PayrollConfigurationScreen extends StatelessWidget {
                 }
               },
               builder: (context, state) => switch (state) {
-                PayrollConfigurationLoading() => const Center(
-                  child: CircularProgressIndicator(),
+                PayrollConfigurationLoading() => const SingleChildScrollView(
+                  padding: EdgeInsets.all(20),
+                  child: PayrollSkeleton(rows: 5),
                 ),
                 PayrollConfigurationFailure(:final message) => _FailureState(
                   message: message,

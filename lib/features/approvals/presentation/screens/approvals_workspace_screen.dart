@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/logging/crm_logger.dart';
 import '../../../../features/auth/domain/entities/current_user.dart';
 import '../../../../features/auth/presentation/screens/access_restricted_screen.dart';
+import '../../../notifications/presentation/cubit/notification_cubit.dart';
+import '../../../notifications/presentation/screens/notification_center_screen.dart';
 import '../../domain/policies/approvals_access_policy.dart';
 import '../../domain/repositories/approval_repository.dart';
 import 'approval_history_export_screen.dart';
@@ -25,12 +29,35 @@ class ApprovalsWorkspaceScreen extends StatelessWidget {
 
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    NotificationCubit? notificationCubit;
+    try {
+      notificationCubit = context.read<NotificationCubit?>();
+    } catch (e) {
+      CrmLogger.debug('ApprovalsWorkspace', 'NotificationCubit not in scope: $e');
+    }
 
     return Scaffold(
       key: const Key('approvals_workspace_scaffold'),
       appBar: AppBar(
         title: const Text('Approvals & Governance'),
         actions: [
+          if (notificationCubit != null)
+            IconButton(
+              key: const Key('workspace_notifications_button'),
+              tooltip: 'Notification Center',
+              icon: const Icon(Icons.notifications_outlined),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => NotificationCenterScreen(
+                      user: user,
+                      cubit: notificationCubit!,
+                      approvalRepository: repository,
+                    ),
+                  ),
+                );
+              },
+            ),
           if (ApprovalsAccessPolicy.canExport(user))
             IconButton(
               key: const Key('workspace_export_history_button'),

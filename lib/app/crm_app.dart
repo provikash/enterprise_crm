@@ -337,7 +337,10 @@ class _CrmAppState extends State<CrmApp> {
               case AuthUnauthenticated():
               case AuthAuthenticating():
               case AuthFailure():
-                return LoginScreen(authRepository: widget.authRepository);
+                return LoginScreen(
+                  authRepository: widget.authRepository,
+                  appConfig: widget.appConfig,
+                );
             }
           },
         ),
@@ -354,17 +357,28 @@ class _CrmAppState extends State<CrmApp> {
     Widget app = ValueListenableBuilder<ThemeMode>(
       valueListenable: ThemeModeController.instance,
       builder: (context, themeMode, _) {
-        return ValueListenableBuilder<Locale>(
-          valueListenable: LocaleController.instance,
-          builder: (context, currentLocale, _) {
-            return MaterialApp(
-              navigatorKey: _navigatorKey,
-              title: 'Vinay Enterprise CRM',
-              debugShowCheckedModeBanner: false,
-              theme: AppTheme.light,
-              darkTheme: AppTheme.dark,
-              themeMode: themeMode,
-              locale: currentLocale,
+        return ValueListenableBuilder<ThemeSettings>(
+          valueListenable: ThemeSettingsController.instance,
+          builder: (context, themeSettings, _) {
+            return ValueListenableBuilder<Locale>(
+              valueListenable: LocaleController.instance,
+              builder: (context, currentLocale, _) {
+                return MaterialApp(
+                  navigatorKey: _navigatorKey,
+                  title: 'Vinay Enterprise CRM',
+                  debugShowCheckedModeBanner: false,
+                  theme: AppTheme.build(
+                    Brightness.light,
+                    brand: themeSettings.brandTheme,
+                    density: themeSettings.density,
+                  ),
+                  darkTheme: AppTheme.build(
+                    Brightness.dark,
+                    brand: themeSettings.brandTheme,
+                    density: themeSettings.density,
+                  ),
+                  themeMode: themeMode,
+                  locale: currentLocale,
               localizationsDelegates: const [
                 CrmLocalizations.delegate,
                 GlobalMaterialLocalizations.delegate,
@@ -473,12 +487,14 @@ class _CrmAppState extends State<CrmApp> {
           configurationRepository: configurationRepository,
           operationsRepository: operationsRepository,
         );
+              },
+            );
+          },
+        );
       },
     );
-        },
-      );
-    },
-  );
+  },
+);
 
     if (widget.authRepository != null) {
       app = RepositoryProvider<AuthRepository>.value(

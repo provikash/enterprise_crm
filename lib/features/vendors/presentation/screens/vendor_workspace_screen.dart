@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/widgets/crm_skeleton_loader.dart';
 import '../../../auth/domain/entities/current_user.dart';
 import '../../../auth/presentation/screens/access_restricted_screen.dart';
 import '../../../purchase/domain/repositories/purchase_repository.dart';
@@ -230,7 +231,11 @@ class _VendorWorkspaceViewState extends State<_VendorWorkspaceView> {
         child: BlocBuilder<VendorListCubit, VendorListState>(
           builder: (context, state) {
             if (state is VendorListLoading && state is! VendorListLoaded) {
-              return const Center(child: CircularProgressIndicator());
+              return const CrmSkeletonLoader(
+                variant: CrmSkeletonVariant.table,
+                itemCount: 5,
+                message: 'Loading vendor directory...',
+              );
             }
 
             if (state is VendorListError) {

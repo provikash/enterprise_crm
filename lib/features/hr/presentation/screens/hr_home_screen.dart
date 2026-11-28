@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/config/app_config.dart';
+import '../../../../core/logging/crm_logger.dart';
 import '../../../auth/domain/entities/current_user.dart';
 import '../../../auth/presentation/screens/access_restricted_screen.dart';
 import '../../../payroll/presentation/screens/payroll_home_screen.dart';
 import '../../../payroll/shared/domain/payroll_access_policy.dart';
+import '../../domain/entities/employee.dart';
 import '../../domain/policies/hr_access_policy.dart';
 import '../../domain/repositories/attendance_repository.dart';
 import '../../domain/repositories/employee_document_repository.dart';
@@ -89,6 +91,10 @@ class HrHomeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
+                if (HrAccessPolicy.canViewHrRecords(user)) ...[
+                  _HrWorkforceSummaryStrip(repository: repository),
+                  const SizedBox(height: 16),
+                ],
                 _buildMainGrid(context),
                 const SizedBox(height: 24),
                 _buildQuickOverview(context),
@@ -486,6 +492,133 @@ class HrHomeScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _HrWorkforceSummaryStrip extends StatefulWidget {
+  final EmployeeRepository repository;
+
+  const _HrWorkforceSummaryStrip({required this.repository});
+
+  @override
+  State<_HrWorkforceSummaryStrip> createState() =>
+      _HrWorkforceSummaryStripState();
+}
+
+class _HrWorkforceSummaryStripState extends State<_HrWorkforceSummaryStrip> {
+  late Future<List<Employee>> _employeesFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _employeesFuture = _safeLoad();
+  }
+
+  Future<List<Employee>> _safeLoad() async {
+    try {
+      return await widget.repository.getEmployees();
+    } catch (error, stackTrace) {
+      CrmLogger.warning(
+        'HrHomeScreen',
+        'Failed to load HR workforce summary metrics',
+        error,
+        stackTrace,
+      );
+      return const <Employee>[];
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<Employee>>(
+      future: _employeesFuture,
+      builder: (context, snapshot) {
+        final employees = snapshot.data;
+        if (employees == null || employees.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        final activeCount = employees.where((e) => e.isActive).length;
+        final deptCount = employees
+            .map((e) => (e.department ?? '').trim())
+            .where((d) => d.isNotEmpty)
+            .toSet()
+            .length;
+        final colorScheme = Theme.of(context).colorScheme;
+        return Wrap(
+          key: const Key('hr_workforce_summary_strip'),
+          spacing: 10,
+          runSpacing: 8,
+          children: [
+            _SummaryPill(
+              icon: Icons.groups_outlined,
+              label: 'Total Staff',
+              valueText: '${employees.length}',
+              color: colorScheme.primary,
+            ),
+            _SummaryPill(
+              icon: Icons.verified_user_outlined,
+              label: 'Active Staff',
+              valueText: '$activeCount',
+              color: colorScheme.tertiary,
+            ),
+            _SummaryPill(
+              icon: Icons.apartment_outlined,
+              label: 'Departments',
+              valueText: '$deptCount',
+              color: colorScheme.secondary,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _SummaryPill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String valueText;
+  final Color color;
+
+  const _SummaryPill({
+    required this.icon,
+    required this.label,
+    required this.valueText,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: colorScheme.outlineVariant),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 8),
+          Text(
+            '$label: ',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          Text(
+            valueText,
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: colorScheme.onSurface,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
